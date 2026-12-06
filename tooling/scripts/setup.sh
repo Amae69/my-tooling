@@ -106,6 +106,21 @@ map_package_name() {
     apt:awscli|apt:kubectl|apt:k9s|apt:lazygit|apt:kubecolor|apt:vivid|apt:eza|apt:starship)
       printf '%s' ""
       ;;
+    apt:docker)
+      printf '%s' "docker.io"
+      ;;
+    apt:docker-compose)
+      printf '%s' "docker-compose-v2"
+      ;;
+    apt:helm|apt:kustomize|apt:gh|apt:yq|apt:trivy|apt:tflint|apt:terraform-docs)
+      printf '%s' ""
+      ;;
+    apt:ansible)
+      printf '%s' "ansible"
+      ;;
+    apt:pre-commit)
+      printf '%s' "pre-commit"
+      ;;
     dnf:awscli)
       printf '%s' "awscli2"
       ;;
@@ -267,6 +282,17 @@ install_core_packages() {
     eza
     sops
     antigen
+    docker
+    docker-compose
+    helm
+    kustomize
+    gh
+    yq
+    trivy
+    ansible
+    pre-commit
+    tflint
+    terraform-docs
   )
 
   if [[ "$PKG_MANAGER" == "pacman" ]]; then
@@ -366,6 +392,34 @@ install_tool_fallback() {
       ;;
     sops)
       install_sops_binary
+      return $?
+      ;;
+    helm)
+      install_helm_binary
+      return $?
+      ;;
+    kustomize)
+      install_kustomize_binary
+      return $?
+      ;;
+    gh)
+      install_gh_binary
+      return $?
+      ;;
+    yq)
+      install_yq_binary
+      return $?
+      ;;
+    trivy)
+      install_trivy_binary
+      return $?
+      ;;
+    tflint)
+      install_tflint_binary
+      return $?
+      ;;
+    terraform-docs)
+      install_terraform_docs_binary
       return $?
       ;;
     bat)
@@ -591,6 +645,60 @@ install_sops_binary() {
   fi
   rm -f "$tmp"
   return 0
+}
+
+install_helm_binary() {
+  if command -v helm >/dev/null 2>&1; then
+    return 0
+  fi
+  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+}
+
+install_kustomize_binary() {
+  if command -v kustomize >/dev/null 2>&1; then
+    return 0
+  fi
+  curl -fsSL https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh | bash
+  if [[ -x "$(pwd)/kustomize" ]]; then
+    $SUDO install -Dm755 "$(pwd)/kustomize" /usr/local/bin/kustomize
+    rm -f "$(pwd)/kustomize"
+  fi
+  command -v kustomize >/dev/null 2>&1
+}
+
+install_gh_binary() {
+  if command -v gh >/dev/null 2>&1; then
+    return 0
+  fi
+  install_tarball_binary "cli/cli" "linux_amd64.tar.gz" "gh"
+}
+
+install_yq_binary() {
+  if command -v yq >/dev/null 2>&1; then
+    return 0
+  fi
+  install_tarball_binary "mikefarah/yq" "linux_amd64.tar.gz" "yq"
+}
+
+install_trivy_binary() {
+  if command -v trivy >/dev/null 2>&1; then
+    return 0
+  fi
+  install_tarball_binary "aquasecurity/trivy" "Linux-64bit.tar.gz" "trivy"
+}
+
+install_tflint_binary() {
+  if command -v tflint >/dev/null 2>&1; then
+    return 0
+  fi
+  install_tarball_binary "terraform-linters/tflint" "linux_amd64.zip" "tflint"
+}
+
+install_terraform_docs_binary() {
+  if command -v terraform-docs >/dev/null 2>&1; then
+    return 0
+  fi
+  install_tarball_binary "terraform-docs/terraform-docs" "linux-amd64.tar.gz" "terraform-docs"
 }
 
 ensure_local_bin() {
